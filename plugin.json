@@ -2,7 +2,7 @@
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "modeldiscovery.openai",
 	"version": "0.2.0",
-	"title": "OpenAI Model Discovery",
-	"description": "Discover chat models from an OpenAI-compatible endpoint and enrich oMLX limits.",
+	"title": "oMLX Provider for Pi Roam",
+	"description": "Add oMLX or another OpenAI-compatible chat provider with automatic model discovery.",
 	"requires": ["pi.providers", "pi.auth", "pi.secrets"]
 }

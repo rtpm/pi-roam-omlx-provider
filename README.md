@@ -1,4 +1,4 @@
-# OpenAI Model Discovery
+# oMLX Provider for Pi Roam
 
 An independent Pi Roam plugin (`modeldiscovery.openai`) for oMLX and other servers that expose the OpenAI Chat Completions API. It adds a **model provider with a live catalog**. Existing “Compatible endpoint” providers are unchanged.
 
@@ -7,14 +7,16 @@ An independent Pi Roam plugin (`modeldiscovery.openai`) for oMLX and other serve
 On the Pi Roam server:
 
 ```sh
-pi-roam plugin install git:github.com/rtpm/pi-roam-model-discovery
+pi-roam plugin install git:github.com/rtpm/pi-roam-omlx-provider
 ```
 
 To update an installation from that source:
 
 ```sh
-pi-roam plugin update git:github.com/rtpm/pi-roam-model-discovery
+pi-roam plugin update git:github.com/rtpm/pi-roam-omlx-provider
 ```
+
+If an older installation is registered under the previous repository URL, update the exact source shown by `pi-roam plugin sources` instead of adding it twice.
 
 Use the same `--pi` or `--dir` flag you normally use if the server is not the default Pi. The plugin ships as source and has no runtime npm dependencies of its own.
 

@@ -1,10 +1,10 @@
 {
-	"name": "pi-roam-model-discovery",
+	"name": "pi-roam-omlx-provider",
 	"version": "0.2.0",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/rtpm/pi-roam-model-discovery.git"
+		"url": "git+https://github.com/rtpm/pi-roam-omlx-provider.git"
 	},
 	"type": "module",
 	"exports": {
