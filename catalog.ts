@@ -45,37 +45,43 @@ function tokens(value: unknown): number | undefined {
 		: undefined;
 }
 
-/** Only the OS user running Pi Roam chooses the destination and key, not browser/agent callers. */
-export function readEndpoint(env: Readonly<Record<string, string | undefined>>): Endpoint | undefined {
-	const raw = env.PI_ROAM_DISCOVERY_BASE_URL?.trim();
-	if (!raw) return undefined;
+/** Host only is shorthand for /v1. Explicit proxy paths stay as given. */
+export function normalizedBaseUrl(raw: string): string {
 	let url: URL;
 	try {
-		url = new URL(raw);
+		url = new URL(raw.trim());
 	} catch {
-		throw new Error("PI_ROAM_DISCOVERY_BASE_URL is not a valid URL.");
+		throw new Error("Enter a valid HTTP(S) base URL.");
 	}
 	if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
 		throw new Error("Use an HTTP(S) base URL without credentials, a query, or a fragment.");
 	}
+	url.pathname = url.pathname.replace(/\/+$/, "") || "/v1";
+	return url.href;
+}
+
+export function permitsKey(baseUrl: string, allowHttp: boolean): boolean {
+	const { protocol, hostname } = new URL(baseUrl);
+	return protocol === "https:" || ["127.0.0.1", "localhost", "[::1]"].includes(hostname) || allowHttp;
+}
+
+export const DEFAULT_LIMITS = { contextWindow: 8192, maxTokens: 2048 } as const;
+
+/** Backward compatibility for the original environment-configured provider. */
+export function readEndpoint(env: Readonly<Record<string, string | undefined>>): Endpoint | undefined {
+	const raw = env.PI_ROAM_DISCOVERY_BASE_URL?.trim();
+	if (!raw) return undefined;
+	const baseUrl = normalizedBaseUrl(raw);
 	const key = env.PI_ROAM_DISCOVERY_API_KEY?.trim() || undefined;
-	if (
-		key &&
-		url.protocol === "http:" &&
-		!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) &&
-		env.PI_ROAM_DISCOVERY_ALLOW_HTTP !== "1"
-	) {
+	if (key && !permitsKey(baseUrl, env.PI_ROAM_DISCOVERY_ALLOW_HTTP === "1")) {
 		throw new Error("Use HTTPS for an API key on a non-loopback endpoint.");
 	}
-	const path = url.pathname.replace(/\/+$/, "");
-	// Host only is a convenient shorthand. Explicit proxy paths (including Azure-like prefixes) stay as given.
-	url.pathname = path || "/v1";
 	return {
-		baseUrl: url.href,
+		baseUrl,
 		...(key ? { key } : {}),
 		omlxStatus: env.PI_ROAM_DISCOVERY_OMLX_STATUS === "1",
-		contextWindow: tokens(Number(env.PI_ROAM_DISCOVERY_CONTEXT_WINDOW)) ?? 8192,
-		maxTokens: tokens(Number(env.PI_ROAM_DISCOVERY_MAX_TOKENS)) ?? 2048,
+		contextWindow: tokens(Number(env.PI_ROAM_DISCOVERY_CONTEXT_WINDOW)) ?? DEFAULT_LIMITS.contextWindow,
+		maxTokens: tokens(Number(env.PI_ROAM_DISCOVERY_MAX_TOKENS)) ?? DEFAULT_LIMITS.maxTokens,
 	};
 }
 

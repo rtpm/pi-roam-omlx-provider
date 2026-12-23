@@ -1,4 +1,3 @@
-import type { Model } from "@earendil-works/pi-roam/v1";
 import { defineFacet, type EpochMs, invalid, type JsonValue, method, obj, unknown } from "@earendil-works/pi-roam/v1";
 import { ModelId, ModelProviderInfo, ModelsRefreshedAt, PromptCache } from "@earendil-works/pi-roam/v1/providers";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
@@ -10,12 +9,13 @@ import {
 	modelRows,
 	setPromptCache,
 } from "@earendil-works/pi-roam/v1/server/providers";
-import { type Discovered, type Endpoint, fetchCatalog, readEndpoint } from "./catalog.ts";
+import { type Endpoint, fetchCatalog, readEndpoint } from "./catalog.ts";
 import { Discovery, NAME, PROVIDER_TYPE } from "./contract.ts";
+import { LIVE_DEFINITIONS, serveLiveProvider } from "./live.ts";
 import { messages } from "./messages.ts";
+import { type ChatModel, chatModel } from "./model.ts";
 import { modelDiscoveryPlugin } from "./plugin.ts";
 
-type ChatModel = Model<"openai-completions">;
 type Listing = {
 	models: ReadonlyMap<string, ChatModel>;
 	at?: EpochMs;
@@ -40,24 +40,8 @@ const Cache = modelDiscoveryPlugin.thingValue(Discovery, "cache", {
 	empty: { retention: "short", warm: false },
 });
 
-function chatModel(row: Discovered, baseUrl: string): ChatModel {
-	return {
-		id: row.id,
-		name: row.id,
-		provider: PROVIDER_TYPE,
-		api: "openai-completions",
-		baseUrl,
-		contextWindow: row.contextWindow,
-		maxTokens: row.maxTokens,
-		reasoning: false,
-		input: row.vision ? ["text", "image"] : ["text"],
-		// No public cost metadata in the catalog; do not pretend to know the gateway's prices.
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-		compat: { supportsStore: false, supportsDeveloperRole: false, maxTokensField: "max_tokens" },
-	};
-}
-
 export default defineFacet((host, facet) => {
+	serveLiveProvider(host, facet);
 	let endpoint: Endpoint | undefined;
 	let configProblem: string | undefined;
 	try {
@@ -177,5 +161,6 @@ export default defineFacet((host, facet) => {
 				((await (await ctx.get(Catalog, {})).definition({ model }, ctx)) ?? undefined) as JsonValue | undefined,
 			typed: async () => [],
 		},
+		LIVE_DEFINITIONS,
 	]);
 });
