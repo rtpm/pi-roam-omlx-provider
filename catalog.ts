@@ -125,7 +125,12 @@ export function parseCatalog(
 		const type = row.model_type ?? details?.model_type;
 		const kind = typeof type === "string" ? type.toLowerCase() : undefined;
 		if ((kind !== undefined && NON_CHAT.has(kind)) || result.has(row.id)) continue;
-		const contextWindow = tokens(row.max_model_len) ?? tokens(details?.max_context_window) ?? defaults.contextWindow;
+		// Quartermaster publishes this limit as context_length in its OpenAI listing.
+		const contextWindow =
+			tokens(row.max_model_len) ??
+			tokens(details?.max_context_window) ??
+			tokens(row.context_length) ??
+			defaults.contextWindow;
 		const maxTokens = Math.max(1, Math.min(tokens(details?.max_tokens) ?? defaults.maxTokens, contextWindow - 1));
 		result.set(row.id, { id: row.id, contextWindow, maxTokens, vision: kind === "vlm" });
 	}

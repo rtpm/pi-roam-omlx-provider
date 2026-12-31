@@ -47,6 +47,36 @@ test("keeps visible IDs/aliases, deduplicates, excludes non-chat types and clamp
 	]);
 });
 
+test("reads Quartermaster's advertised context_length without changing oMLX precedence or defaults", () => {
+	const catalog = {
+		object: "list",
+		data: [
+			{ id: "qm-chat", object: "model", owned_by: "quartermaster", context_length: 16384 },
+			{ id: "qm-small", object: "model", owned_by: "quartermaster", context_length: 1024 },
+			{ id: "omlx-length", max_model_len: 4096, context_length: 16384 },
+			{ id: "omlx-status", context_length: 16384 },
+			{ id: "invalid-string", context_length: "16384" },
+			{ id: "invalid-negative", context_length: -1 },
+			{ id: "invalid-huge", context_length: 100_000_001 },
+			{ id: "unadvertised" },
+		],
+	};
+	const status = { models: [{ id: "omlx-status", max_context_window: 32768, max_tokens: 3072 }] };
+	assert.deepEqual(
+		parseCatalog(catalog, status, defaults).map(({ id, contextWindow, maxTokens }) => [id, contextWindow, maxTokens]),
+		[
+			["qm-chat", 16384, 2048],
+			["qm-small", 1024, 1023],
+			["omlx-length", 4096, 2048],
+			["omlx-status", 32768, 3072],
+			["invalid-string", 8192, 2048],
+			["invalid-negative", 8192, 2048],
+			["invalid-huge", 8192, 2048],
+			["unadvertised", 8192, 2048],
+		],
+	);
+});
+
 test("accepts an empty catalog but rejects malformed or partially malformed data", () => {
 	assert.deepEqual(parseCatalog({ data: [] }, null, defaults), []);
 	assert.throws(() => parseCatalog({ models: [] }, null, defaults), /data array/u);
